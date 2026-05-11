@@ -1,16 +1,44 @@
-# React + Vite
+#  Car Finder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web desenvolvida como Projeto 1 da disciplina **Programação Web Fullstack (AS64A)** da UTFPR - Campus Cornélio Procópio.
 
-Currently, two official plugins are available:
+##  Descrição
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+SPA (Single Page Application) desenvolvida com React.js que permite buscar modelos de carros por marca, consumindo dados da API pública NHTSA Vehicle API.
 
-## React Compiler
+##  Tecnologias utilizadas
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- [React.js](https://react.dev/) — biblioteca principal
+- [Vite](https://vitejs.dev/) — estrutura do projeto
+- [Material UI (MUI)](https://mui.com/) — biblioteca de componentes visuais
+- [NHTSA Vehicle API](https://vpic.nhtsa.dot.gov/api/) — API JSON pública de veículos
 
-## Expanding the ESLint configuration
+## Funcionalidades
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- Busca de modelos de carros por marca
+- Validação de campos antes e depois do envio
+- Mensagens de erro de validação
+- Histórico de buscas com Context API
+- Memorização de dados com `useMemo`
+
+
+##  Como rodar o projeto
+
+```bash
+# Instalar dependências
+npm install
+
+# Rodar em desenvolvimento
+npm run dev
+
+# Gerar build de produção
+npm run build
+```
+
+## Deploy
+
+Aplicação disponível em: https://react-projet.vercel.app
+
+##  Autor
+
+Douglas — UTFPR Campus Cornélio Procópio
