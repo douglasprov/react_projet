@@ -42,3 +42,7 @@ Aplicação disponível em: https://react-projet.vercel.app
 ##  Autor
 
 Douglas — UTFPR Campus Cornélio Procópio
+
+## link da vercel
+
+https://react-projet-eight.vercel.app
