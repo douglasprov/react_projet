@@ -1,63 +1,177 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useMemo, useCallback } from 'react';
 import { CarContext } from '../contexts/CarContext';
-import { TextField, Button, Box, Alert } from '@mui/material';
+import { TextField, Button, Box, Alert, Paper, Typography } from '@mui/material';
 
 export default function BuscaCarro() {
-  // Estado local para armazenar o valor digitado no campo
+  // Estados locais
   const [marca, setMarca] = useState('');
-
-  // Estado local para erros de validação ANTES do envio
+  const [ano, setAno] = useState('');
+  const [touched, setTouched] = useState({}); // Campos que o usuário já interagiu
   const [erroLocal, setErroLocal] = useState('');
 
-  // Acessa a função de busca e o erro da API vindos do contexto
-  const { buscarModelos, erro } = useContext(CarContext);
+  // Contexto
+  const { buscarModelos, erro, limparErro } = useContext(CarContext);
 
-  // Função de validação: verifica se o campo está preenchido corretamente
-  const validar = (valor) => {
-    if (!valor.trim()) {
-      setErroLocal('O campo marca é obrigatório!');
+  // 🔥 C7: useMemo para validação em tempo real
+  const validacao = useMemo(() => {
+    const erros = {};
+
+    // Validação da marca
+    if (touched.marca) {
+      if (!marca.trim()) {
+        erros.marca = 'Marca é obrigatória';
+      } else if (marca.trim().length < 2) {
+        erros.marca = 'Digite pelo menos 2 caracteres';
+      } else if (!/^[a-zA-ZÀ-ÿ\s]+$/.test(marca.trim())) {
+        erros.marca = 'Use apenas letras e espaços';
+      }
+    }
+
+    // Validação do ano (se preenchido)
+    if (touched.ano && ano.trim()) {
+      const anoNum = Number(ano);
+      if (isNaN(anoNum) || !Number.isInteger(anoNum)) {
+        erros.ano = 'Digite um ano válido (ex: 2020)';
+      } else if (anoNum < 1900 || anoNum > 2026) {
+        erros.ano = 'Ano deve estar entre 1900 e 2026';
+      } else if (anoNum < 1900 || anoNum > new Date().getFullYear() + 1) {
+        erros.ano = `Ano deve estar entre 1900 e ${new Date().getFullYear() + 1}`;
+      }
+    }
+
+    return erros;
+  }, [marca, ano, touched]);
+
+  // Callback para validar o formulário completo (C4)
+  const validarFormulario = useCallback(() => {
+    // Marca todos os campos como "touched"
+    setTouched({ marca: true, ano: true });
+    
+    // Verifica se há erros
+    const erros = validacao;
+    if (erros.marca) {
+      setErroLocal(erros.marca);
       return false;
     }
-    if (valor.trim().length < 2) {
-      setErroLocal('Digite pelo menos 2 caracteres!');
+    if (erros.ano) {
+      setErroLocal(erros.ano);
       return false;
     }
+    
     setErroLocal('');
     return true;
-  };
+  }, [validacao]);
 
-  // Valida enquanto o usuário digita (erro ANTES do envio)
+  // Handler para mudança nos campos
   const handleChange = (e) => {
-    setMarca(e.target.value);
-    validar(e.target.value);
+    const { name, value } = e.target;
+    
+    if (name === 'marca') {
+      setMarca(value);
+      // Limpa erro da API quando começa a digitar novamente
+      if (erro && limparErro) limparErro();
+    } else if (name === 'ano') {
+      setAno(value);
+    }
+    
+    // Marca como touched apenas se já foi interagido antes
+    if (touched[name]) {
+      // A validação acontece automaticamente via useMemo
+    }
   };
 
-  // Ao submeter o formulário, valida e chama a busca na API
+  // Handler para quando o campo perde o foco (blur)
+  const handleBlur = (e) => {
+    const { name } = e.target;
+    setTouched(prev => ({ ...prev, [name]: true }));
+    
+    // Mostra erro imediato se houver
+    if (validacao[name]) {
+      setErroLocal(validacao[name]);
+    } else {
+      setErroLocal('');
+    }
+  };
+
+  // Submit do formulário (C4)
   const handleSubmit = (e) => {
-    e.preventDefault(); // Evita o recarregamento da página
-    if (!validar(marca)) return; // Interrompe se inválido
-    buscarModelos(marca); // Chama a função do contexto
+    e.preventDefault();
+    
+    // Força validação completa
+    const isValid = validarFormulario();
+    if (!isValid) return;
+
+    // Monta parâmetros da busca
+    const params = { marca: marca.trim() };
+    if (ano.trim()) {
+      params.ano = ano.trim();
+    }
+    
+    buscarModelos(params);
   };
 
   return (
-    // Box com component="form" para capturar o submit
-    <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', gap: 2, flexDirection: 'column', alignItems: 'center', mt: 4 }}>
+    <Paper elevation={3} sx={{ p: 4, maxWidth: 600, mx: 'auto', mt: 4 }}>
+      <Typography variant="h5" component="h1" gutterBottom align="center">
+        🚗 Buscar Modelos
+      </Typography>
       
-      {/* Campo de texto com validação visual */}
-      <TextField
-        label="Marca do carro (ex: Toyota)"
-        variant="outlined"
-        value={marca}
-        onChange={handleChange}
-        error={!!erroLocal} // Destaca o campo em vermelho se houver erro
-        helperText={erroLocal} // Mostra a mensagem de erro abaixo do campo
-        sx={{ width: 300 }}
-      />
+      <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        
+        {/* Campo Marca */}
+        <TextField
+          label="Marca do carro *"
+          name="marca"
+          variant="outlined"
+          value={marca}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={!!validacao.marca}
+          helperText={validacao.marca || 'Ex: Toyota, Ford, Volkswagen'}
+          placeholder="Digite a marca"
+          required
+          fullWidth
+        />
 
-      {/* Mensagem de erro DEPOIS do envio (erro da API) */}
-      {erro && <Alert severity="error">{erro}</Alert>}
+        {/* Campo Ano (opcional) */}
+        <TextField
+          label="Ano (opcional)"
+          name="ano"
+          variant="outlined"
+          value={ano}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={!!validacao.ano}
+          helperText={validacao.ano || 'Deixe em branco para buscar todos os anos'}
+          placeholder="Ex: 2020"
+          fullWidth
+        />
 
-      <Button type="submit" variant="contained" color="primary">Buscar</Button>
-    </Box>
+        {/* C5: Mensagem de erro ANTES do envio */}
+        {erroLocal && !validacao.marca && !validacao.ano && (
+          <Alert severity="warning" onClose={() => setErroLocal('')}>
+            {erroLocal}
+          </Alert>
+        )}
+
+        {/* C5: Mensagem de erro DEPOIS do envio (da API) */}
+        {erro && (
+          <Alert severity="error" onClose={limparErro}>
+            {erro}
+          </Alert>
+        )}
+
+        <Button 
+          type="submit" 
+          variant="contained" 
+          color="primary"
+          size="large"
+          fullWidth
+          sx={{ mt: 1 }}
+        >
+          Buscar Modelos
+        </Button>
+      </Box>
+    </Paper>
   );
 }
