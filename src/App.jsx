@@ -2,6 +2,7 @@ import { CarProvider } from './contexts/CarContext';
 import Header from './components/Header';
 import BuscaCarro from './components/BuscaCarro';
 import ListaModelos from './components/ListaModelos';
+import EstadoVazio from './components/EstadoVazio';
 import { Container } from '@mui/material';
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
         <Header />
         <BuscaCarro />
         <ListaModelos />
+        <EstadoVazio />
       </Container>
     </CarProvider>
   );
